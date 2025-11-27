@@ -1,4 +1,4 @@
-﻿#include "integrator.h"
+#include "integrator.h"
 #include <iostream>
 #include <iomanip>
 #include <vector>
@@ -11,14 +11,14 @@ using namespace std;
 struct MethodResults {
     vector<double> I_h;
     vector<double> errors;
-    vector<double> h_values; 
+    vector<double> h_values;
     string name;
 };
 
 void evaluate_integration_methods(double a, double b, double I_star) {
     Integrator integrator;
 
-    vector<int> segments_list = { 4, 8, 16 }; 
+    vector<int> segments_list = { 4, 8, 16 };
 
     MethodResults simpson_results, gauss_results;
     simpson_results.name = "Simpson";
@@ -38,7 +38,7 @@ void evaluate_integration_methods(double a, double b, double I_star) {
         for (int i = 0; i < segments_list.size(); i++) {
             int n_segments = segments_list[i];
             double h = (b - a) / n_segments;
-            results.h_values.push_back(h); // ДОБАВЛЕНО: сохраняем h
+            results.h_values.push_back(h);
 
             double I_value;
             if (scheme_name == "Simpson") {
@@ -91,9 +91,11 @@ void evaluate_integration_methods(double a, double b, double I_star) {
 
     cout << scientific << setprecision(6);
     const double k = 4.0;
-    const double denominator = pow(2.0, k) - 1.0;  
+    const double denominator = pow(2.0, k) - 1.0;
 
-    vector<int> extended_segments_list = { 4, 8, 16, 32 }; 
+    const double denominator_gauss = pow(2.0, k) - 1.0;  
+
+    vector<int> extended_segments_list = { 4, 8, 16, 32 };
     vector<double> extended_h_values;
     vector<double> extended_simpson_I, extended_gauss_I;
     vector<double> extended_simpson_errors, extended_gauss_errors;
@@ -112,71 +114,76 @@ void evaluate_integration_methods(double a, double b, double I_star) {
     }
 
     cout << "ТАБЛИЦА: МЕТОД СИМПСОНА" << endl;
-    cout << setw(6) << "h" << setw(18) << "I*-I^h" << setw(28) << "(I*-I^h)/(I*-I^{h/2})"
-        << setw(23) << "(I^{h/2}-I^h)/(2^k-1)" << setw(7) << "I^R" << setw(15) << "I*-I^R" << endl;
+    cout << setw(16) << "h" << setw(27) << "I*-I^h" << setw(32) << "(I*-I^h)/(I*-I^{h/2})"
+        << setw(25) << "(I^{h/2}-I^h)/(2^k-1)" << setw(15) << "I^R" << setw(25) << "I*-I^R" << endl;
 
-    for (size_t i = 0; i < simpson_results.h_values.size(); i++) { 
-        double h = simpson_results.h_values[i];
-        double error_current = simpson_results.errors[i];
+    for (size_t i = 0; i < extended_h_values.size() - 1; i++) {
+        double h = extended_h_values[i];
+        double error_current = extended_simpson_errors[i];
 
-        cout << setw(10) << h << setw(15) << error_current;
+        double ratio = 0.0;
+        double diff_ratio = 0.0;
+        double I_R = 0.0;
+        double error_R = 0.0;
 
-        if (i == 0) {
-            double ratio = extended_simpson_errors[0] / extended_simpson_errors[1];
-            double diff_ratio = (extended_simpson_I[1] - extended_simpson_I[0]) / denominator;
-            double I_R = (pow(2.0, k) * extended_simpson_I[1] - extended_simpson_I[0]) / denominator;
-            double error_R = abs(I_star - I_R);
-            cout << setw(20) << ratio << setw(25) << diff_ratio << setw(15) << I_R << setw(15) << error_R;
+        if (i < extended_h_values.size() - 1) {
+            // (I*-I^h)/(I*-I^{h/2})
+            if (extended_simpson_errors[i + 1] != 0) {
+                ratio = extended_simpson_errors[i] / extended_simpson_errors[i + 1];
+            }
+
+            // (I^{h/2}-I^h)/(2^k-1)
+            diff_ratio = (extended_simpson_I[i + 1] - extended_simpson_I[i]) / denominator;
+
+            // I^R = (2^k * I^{h/2} - I^h) / (2^k - 1)
+            I_R = (pow(2.0, k) * extended_simpson_I[i + 1] - extended_simpson_I[i]) / denominator;
+
+            // I* - I^R
+            error_R = abs(I_star - I_R);
         }
-        else if (i == 1) {
-            double ratio = extended_simpson_errors[1] / extended_simpson_errors[2];
-            double diff_ratio = (extended_simpson_I[2] - extended_simpson_I[1]) / denominator;
-            double I_R = (pow(2.0, k) * extended_simpson_I[2] - extended_simpson_I[1]) / denominator;
-            double error_R = abs(I_star - I_R);
-            cout << setw(20) << ratio << setw(25) << diff_ratio << setw(15) << I_R << setw(15) << error_R;
-        }
-        else {
-            double ratio = extended_simpson_errors[2] / extended_simpson_errors[3];
-            double diff_ratio = (extended_simpson_I[3] - extended_simpson_I[2]) / denominator;
-            double I_R = (pow(2.0, k) * extended_simpson_I[3] - extended_simpson_I[2]) / denominator;
-            double error_R = abs(I_star - I_R);
-            cout << setw(20) << ratio << setw(25) << diff_ratio << setw(15) << I_R << setw(15) << error_R;
-        }
-        cout << endl;
+
+        cout << setw(25) << h
+            << setw(25) << error_current
+            << setw(25) << ratio
+            << setw(25) << diff_ratio
+            << setw(25) << setprecision(15) << I_R
+            << setw(25) << error_R << endl;
     }
 
     cout << "\nТАБЛИЦА: МЕТОД ГАУССА" << endl;
-    cout << setw(6) << "h" << setw(18) << "I*-I^h" << setw(28) << "(I*-I^h)/(I*-I^{h/2})"
-        << setw(23) << "(I^{h/2}-I^h)/(2^k-1)" << setw(7) << "I^R" << setw(15) << "I*-I^R" << endl;
+    cout << setw(16) << "h" << setw(27) << "I*-I^h" << setw(32) << "(I*-I^h)/(I*-I^{h/2})"
+        << setw(25) << "(I^{h/2}-I^h)/(2^k-1)" << setw(15) << "I^R" << setw(25) << "I*-I^R" << endl;
 
-    for (size_t i = 0; i < gauss_results.h_values.size(); i++) { 
-        double h = gauss_results.h_values[i];
-        double error_current = gauss_results.errors[i];
+    for (size_t i = 0; i < extended_h_values.size() - 1; i++) {
+        double h = extended_h_values[i];
+        double error_current = extended_gauss_errors[i];
 
-        cout << setw(10) << h << setw(15) << error_current;
+        double ratio = 0.0;
+        double diff_ratio = 0.0;
+        double I_R = 0.0;
+        double error_R = 0.0;
 
-        if (i == 0) {
-            double ratio = extended_gauss_errors[0] / extended_gauss_errors[1];
-            double diff_ratio = (extended_gauss_I[1] - extended_gauss_I[0]) / denominator;
-            double I_R = (pow(2.0, k) * extended_gauss_I[1] - extended_gauss_I[0]) / denominator;
-            double error_R = abs(I_star - I_R);
-            cout << setw(20) << ratio << setw(25) << diff_ratio << setw(15) << I_R << setw(15) << error_R;
+        if (i < extended_h_values.size() - 1) {
+            // (I*-I^h)/(I*-I^{h/2})
+            if (extended_gauss_errors[i + 1] != 0) {
+                ratio = extended_gauss_errors[i] / extended_gauss_errors[i + 1];
+            }
+
+            diff_ratio = (extended_gauss_I[i + 1] - extended_gauss_I[i]) / denominator_gauss;
+
+            I_R = (pow(2.0, 4.0) * extended_gauss_I[i + 1] - extended_gauss_I[i]) / denominator_gauss;
+
+            // I* - I^R
+            error_R = abs(I_star - I_R);
         }
-        else if (i == 1) {
-            double ratio = extended_gauss_errors[1] / extended_gauss_errors[2];
-            double diff_ratio = (extended_gauss_I[2] - extended_gauss_I[1]) / denominator;
-            double I_R = (pow(2.0, k) * extended_gauss_I[2] - extended_gauss_I[1]) / denominator;
-            double error_R = abs(I_star - I_R);
-            cout << setw(20) << ratio << setw(25) << diff_ratio << setw(15) << I_R << setw(15) << error_R;
-        }
-        else {
-            double ratio = extended_gauss_errors[2] / extended_gauss_errors[3];
-            double diff_ratio = (extended_gauss_I[3] - extended_gauss_I[2]) / denominator;
-            double I_R = (pow(2.0, k) * extended_gauss_I[3] - extended_gauss_I[2]) / denominator;
-            double error_R = abs(I_star - I_R);
-            cout << setw(20) << ratio << setw(25) << diff_ratio << setw(15) << I_R << setw(15) << error_R;
-        }
-        cout << endl;
+
+
+        cout << setw(25) << h
+            << setw(25) << error_current
+            << setw(25) << ratio
+            << setw(25) << diff_ratio
+            << setw(25) << setprecision(17) << I_R
+            << setw(25) << error_R << endl;
     }
 }
 
@@ -188,7 +195,7 @@ int main() {
     double I_star = analytic_integral(a, b);
 
     cout << "Отрезок: [" << a << ", " << b << "]" << endl;
-    cout << fixed << setprecision(8);
+    cout << fixed << setprecision(10);
     cout << "Точное значение I* = " << I_star << endl;
     cout << endl;
 
